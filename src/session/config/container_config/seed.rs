@@ -1621,9 +1621,6 @@ pub(super) fn seed_configured_resources(
                     resources.seed(&relative, true)?;
                 }
             }
-            for name in ["agent/AGENTS.md", "agent/WATCHDOG.md"] {
-                resources.follow_file_imports(Path::new(name), 0, &mut HashSet::new())?;
-            }
             // These are native instruction fields, not a walk over every
             // path-looking string in advisor configuration.
             for name in ["agent/WATCHDOG.yml", "agent/WATCHDOG.yaml"] {
@@ -1715,10 +1712,10 @@ pub(super) fn seed_configured_resources(
                 )?;
             }
         }
-        "claude" => {
-            resources.follow_file_imports(Path::new("CLAUDE.md"), 0, &mut HashSet::new())?
-        }
         _ => {}
+    }
+    for name in &mount.follow_imports_in {
+        resources.follow_file_imports(Path::new(name), 0, &mut HashSet::new())?;
     }
     Ok(())
 }
