@@ -1235,6 +1235,19 @@ impl<S: BroadcastSink> Drain<S> {
             {
                 config.proxy = None;
                 config.degraded = Some(name.clone());
+                // The adapter runs without the plugin's proxy, so it runs core's fields.
+                let (agent, profile, project) = (
+                    config.agent_key.clone(),
+                    config.source_profile.clone(),
+                    config.config_path.clone(),
+                );
+                if let Ok(core) = tokio::task::spawn_blocking(move || {
+                    super::launch::core_execution(&agent, profile.as_deref(), &project)
+                })
+                .await
+                {
+                    config.execution = Some(core);
+                }
                 degraded = Some(name);
                 launched = (self.launcher)(config.clone(), AcpSessionId(session_id.clone())).await;
             }
@@ -1296,36 +1309,6 @@ impl<S: BroadcastSink> Drain<S> {
         });
 
         self.refuse_if_dismissed(&config).await;
-        // A neutral boot runs the adapter without the plugin's proxy, so it runs core's fields,
-        // and so does a runner whose record did not take its pin, since a reattach restores core's.
-        let core = || {
-            let (agent, profile, project) = (
-                config.agent_key.clone(),
-                config.source_profile.clone(),
-                config.config_path.clone(),
-            );
-            async move {
-                tokio::task::spawn_blocking(move || {
-                    super::launch::core_execution(&agent, profile.as_deref(), &project)
-                })
-                .await
-                .ok()
-            }
-        };
-        let mut respawn_pin = match &config.degraded {
-            Some(_) => core().await,
-            None => self
-                .workers
-                .lock()
-                .await
-                .get(session_id)
-                .and_then(|handle| Some(handle.pinned.as_ref()?.execution.clone())),
-        };
-        if let Some(execution) = &respawn_pin {
-            if !super::launch::persist_pin(session_id, respawn_lease.epoch(), execution).await {
-                respawn_pin = core().await;
-            }
-        }
         let refused = {
             let mut guard = self.workers.lock().await;
             if worker_registry::stop_requested(session_id) {
@@ -1348,8 +1331,11 @@ impl<S: BroadcastSink> Drain<S> {
                             spawn_config.proxy.clone_from(&config.proxy);
                             spawn_config.degraded.clone_from(&config.degraded);
                         }
+                        if let WorkerKind::Runner { spawn_config } = &mut handle.kind {
+                            spawn_config.execution.clone_from(&config.execution);
+                        }
                         if let (Some(pin), Some(execution)) =
-                            (handle.pinned.as_mut(), respawn_pin.take())
+                            (handle.pinned.as_mut(), config.execution.clone())
                         {
                             pin.execution = execution;
                         }
