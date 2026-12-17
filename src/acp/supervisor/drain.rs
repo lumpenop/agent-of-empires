@@ -1296,6 +1296,7 @@ impl<S: BroadcastSink> Drain<S> {
         });
 
         self.refuse_if_dismissed(&config).await;
+        let mut respawn_pin = None;
         let refused = {
             let mut guard = self.workers.lock().await;
             if worker_registry::stop_requested(session_id) {
@@ -1318,6 +1319,7 @@ impl<S: BroadcastSink> Drain<S> {
                             spawn_config.proxy.clone_from(&config.proxy);
                             spawn_config.degraded.clone_from(&config.degraded);
                         }
+                        respawn_pin = handle.pinned.as_ref().map(|pin| pin.execution.clone());
                         None
                     }
                     None => Some(InstallError::Stale),
@@ -1326,7 +1328,11 @@ impl<S: BroadcastSink> Drain<S> {
             }
         };
         match refused {
-            None => {}
+            None => {
+                if let Some(execution) = &respawn_pin {
+                    super::launch::persist_pin(session_id, respawn_lease.epoch(), execution).await;
+                }
+            }
             Some(InstallError::Cancelled { .. }) => {
                 super::teardown::retire_client(&self.lifecycle, &respawn_lease, &client, identity)
                     .await;
