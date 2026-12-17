@@ -1560,7 +1560,7 @@ impl SessionService {
             Some(execution) => execution,
             None => self.acp_supervisor.execution_for_session(id, text).await,
         };
-        let reset_yolo_mode_id = execution.yolo_mode_id.clone();
+        let reset_execution = execution.clone();
         let receipt_ids: Arc<[String]> = Arc::from(prompt_ids.as_slice());
         let _handoff;
         if !prompt_ids.is_empty() {
@@ -1663,7 +1663,7 @@ impl SessionService {
                             .reset_client_context(
                                 client,
                                 id,
-                                reset_yolo_mode_id.as_deref(),
+                                &reset_execution,
                                 text,
                                 acp_mode_id.as_deref(),
                                 yolo_mode,
