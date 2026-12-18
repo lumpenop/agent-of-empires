@@ -232,18 +232,16 @@ pub(crate) fn find_orphaned_worktrees(
         .iter()
         .flat_map(|inst| {
             let aside = purge_aside(inst).map(|aside| aside.to_string_lossy().into_owned());
-            let holding = (inst.has_pending_trash() || inst.pre_trash_project_path.is_some())
-                .then(|| {
-                    let original = inst
-                        .pre_trash_project_path
-                        .as_deref()
-                        .unwrap_or(&inst.project_path);
-                    crate::session::trash::trash_holding_path(Path::new(original), &inst.id)?
-                        .canonicalize()
-                        .ok()
-                        .map(|path| path.to_string_lossy().into_owned())
-                })
-                .flatten();
+            let holding = inst.worktree_info.as_ref().and_then(|_| {
+                let original = inst
+                    .pre_trash_project_path
+                    .as_deref()
+                    .unwrap_or(&inst.project_path);
+                crate::session::trash::trash_holding_path(Path::new(original), &inst.id)?
+                    .canonicalize()
+                    .ok()
+                    .map(|path| path.to_string_lossy().into_owned())
+            });
             std::iter::once(inst.project_path.clone())
                 .chain(aside)
                 .chain(holding)
@@ -746,7 +744,21 @@ mod tests {
         else {
             panic!("relocation should succeed");
         };
+        row.worktree_info = Some(crate::session::WorktreeInfo {
+            branch: "stranded".into(),
+            main_repo_path: main.to_string_lossy().into_owned(),
+            managed_by_aoe: true,
+            created_at: crate::time::Timestamp::now(),
+            base_branch: None,
+        });
         row.pre_trash_project_path = Some(worktree.to_string_lossy().into_owned());
+        let (orphans, _) = find_orphaned_worktrees(std::slice::from_ref(&row), &git).unwrap();
+        assert!(!orphans
+            .iter()
+            .any(|entry| entry.path == Path::new(&moved.project_path)));
+
+        // A refused recovery leaves a live row at the original path with no marker.
+        row.pre_trash_project_path = None;
         let (orphans, _) = find_orphaned_worktrees(std::slice::from_ref(&row), &git).unwrap();
         assert!(!orphans
             .iter()
