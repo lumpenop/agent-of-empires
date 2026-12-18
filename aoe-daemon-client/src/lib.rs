@@ -1249,6 +1249,7 @@ impl DaemonClient {
                         ApiErrorCode::CreateHookFailed
                             | ApiErrorCode::WorktreeRestoreFailed
                             | ApiErrorCode::AgentExtensionRefused
+                            | ApiErrorCode::WorktreeEditConflict
                     )
                 ))
     }
