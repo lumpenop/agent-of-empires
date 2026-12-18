@@ -175,7 +175,8 @@ impl ContextMenuDialog {
             .iter()
             .position(|(action, _)| *action == ContextMenuAction::AddProject)
             .unwrap_or(self.items.len());
-        self.items.insert(at, (ContextMenuAction::ToggleHidden, label));
+        self.items
+            .insert(at, (ContextMenuAction::ToggleHidden, label));
         self
     }
 

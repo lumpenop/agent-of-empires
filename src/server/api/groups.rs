@@ -12,7 +12,8 @@ use axum::{
 
 use super::AppState;
 use crate::daemon::{
-    ApiErrorCode, CollapseGroupBody, CreateGroupBody, GroupLocation, HideGroupBody, MoveGroupBody, RuntimeHealth,
+    ApiErrorCode, CollapseGroupBody, CreateGroupBody, GroupLocation, HideGroupBody, MoveGroupBody,
+    RuntimeHealth,
 };
 use crate::server::session_store::NativeSessionStore;
 use crate::session::{GroupMovePlan, GroupTree, Instance, SessionStore, Status};

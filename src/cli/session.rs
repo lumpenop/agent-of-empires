@@ -7,8 +7,8 @@ use std::collections::HashSet;
 
 use crate::daemon::{
     ApiErrorCode, DaemonClient, DaemonClientError, RestartSessionBody, RestoreOutcome,
-    RuntimeHealth, RuntimeInfo, SessionMutation, SessionResponse, UpdateArchiveBody, UpdateHiddenBody,
-    UpdateSnoozeBody, RUNTIME_PROTOCOL_VERSION,
+    RuntimeHealth, RuntimeInfo, SessionMutation, SessionResponse, UpdateArchiveBody,
+    UpdateHiddenBody, UpdateSnoozeBody, RUNTIME_PROTOCOL_VERSION,
 };
 use crate::session::rename_transaction::{
     apply_worktree_edit, ensure_unique, rekey_tmux, rekey_warning, worktree_edit_gate,

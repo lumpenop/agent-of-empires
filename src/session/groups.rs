@@ -43,8 +43,7 @@ pub fn is_hidden_section_path(path: &str) -> bool {
 
 /// Whether a session in group `path` is hidden by that group or one above it.
 pub fn group_hides(path: &str, groups: &[Group]) -> bool {
-    path_and_ancestors(path)
-        .any(|p| groups.iter().any(|g| g.path == p && g.hidden_at.is_some()))
+    path_and_ancestors(path).any(|p| groups.iter().any(|g| g.path == p && g.hidden_at.is_some()))
 }
 
 fn path_and_ancestors(path: &str) -> impl Iterator<Item = &str> {

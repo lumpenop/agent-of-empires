@@ -293,10 +293,21 @@ impl HomeView {
             return Vec::new();
         }
         if let Some(profile) = &self.active_profile {
-            return self.group_trees.get(profile).map(|t| (None, t)).into_iter().collect();
+            return self
+                .group_trees
+                .get(profile)
+                .map(|t| (None, t))
+                .into_iter()
+                .collect();
         }
         if self.storages.len() <= 1 {
-            return self.group_trees.values().next().map(|t| (None, t)).into_iter().collect();
+            return self
+                .group_trees
+                .values()
+                .next()
+                .map(|t| (None, t))
+                .into_iter()
+                .collect();
         }
         let mut trees: Vec<_> = self
             .group_trees
@@ -308,7 +319,12 @@ impl HomeView {
     }
 
     /// Under the needs-you filter the section opens, so the hidden sessions it keeps show.
-    fn append_hidden(&self, items: &mut Vec<Item>, mut hidden: Vec<Instance>, needs_you_only: bool) {
+    fn append_hidden(
+        &self,
+        items: &mut Vec<Item>,
+        mut hidden: Vec<Instance>,
+        needs_you_only: bool,
+    ) {
         if needs_you_only {
             hidden.retain(|inst| self.listed_by_needs_you(inst));
         }
