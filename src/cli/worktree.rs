@@ -232,8 +232,7 @@ pub(crate) fn find_orphaned_worktrees(
         .iter()
         .flat_map(|inst| {
             let aside = purge_aside(inst).map(|aside| aside.to_string_lossy().into_owned());
-            let holding = inst
-                .has_pending_trash()
+            let holding = (inst.has_pending_trash() || inst.pre_trash_project_path.is_some())
                 .then(|| {
                     let original = inst
                         .pre_trash_project_path
@@ -721,6 +720,37 @@ mod tests {
             std::fs::read(Path::new(&uncommitted.project_path).join("payload")).unwrap(),
             b"retained"
         );
+    }
+
+    #[test]
+    #[serial_test::serial]
+    fn cleanup_keeps_holding_worktree_of_live_row_with_marker() {
+        let root = tempfile::tempdir().unwrap();
+        let main = root.path().join("main");
+        let worktree = root.path().join("worktree");
+        let repo = git2::Repository::init(&main).unwrap();
+        let signature = git2::Signature::now("Test", "test@example.com").unwrap();
+        let tree = repo
+            .find_tree(repo.index().unwrap().write_tree().unwrap())
+            .unwrap();
+        repo.commit(Some("HEAD"), &signature, &signature, "init", &tree, &[])
+            .unwrap();
+        let git = GitWorktree::new(main.clone()).unwrap();
+        git.create_worktree("stranded", &worktree, true, None)
+            .unwrap();
+        let mut row = Instance::new("stranded", worktree.to_str().unwrap());
+        let mut moved = row.clone();
+        moved.trash();
+        let crate::session::trash::RelocateOutcome::Relocated { .. } =
+            crate::session::trash::relocate_worktree_to_trash(&mut moved)
+        else {
+            panic!("relocation should succeed");
+        };
+        row.pre_trash_project_path = Some(worktree.to_string_lossy().into_owned());
+        let (orphans, _) = find_orphaned_worktrees(std::slice::from_ref(&row), &git).unwrap();
+        assert!(!orphans
+            .iter()
+            .any(|entry| entry.path == Path::new(&moved.project_path)));
     }
 
     #[test]
