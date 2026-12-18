@@ -39,6 +39,7 @@ fn hook_event(event: &AgentHookEventDeclaration) -> HookEvent<'_> {
             AgentHookIdentityField::ConversationIdOrSessionId => {
                 HookIdentityField::ConversationIdOrSessionId
             }
+            AgentHookIdentityField::RootConversationId => HookIdentityField::RootConversationId,
         }),
         waiting_tools: ToolNames::Declared(&event.waiting_tools),
     }
@@ -177,6 +178,7 @@ impl<'a> DefinitionData<'a> {
                 strict: true,
                 format: match hooks.format {
                     AgentHookFormat::JsonSettings => HookFormat::JsonSettings,
+                    AgentHookFormat::JsonNamedGroups => HookFormat::JsonNamedGroups,
                 },
             }),
             trust: entry.trust.as_ref(),
