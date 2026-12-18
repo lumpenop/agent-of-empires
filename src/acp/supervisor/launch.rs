@@ -2575,7 +2575,7 @@ time.sleep(60)
         std::fs::create_dir_all(temp.path().join("bin")).unwrap();
         std::fs::write(temp.path().join("bin/proxy"), "").unwrap();
         let manifest = "id = \"aoe.zeta\"\nname = \"Zeta\"\nversion = \"1.0.0\"\n\
-             api_version = 53\ncapabilities = [\"acp.agent.provide\"]\n\
+             api_version = 55\ncapabilities = [\"acp.agent.provide\"]\n\
              [[agent_integrations]]\ntool = \"zeta\"\n\
              [agent_integrations.profile]\nyolo_mode_id = \"zeta-yolo\"\n\
              [agent_integrations.acp]\nid = \"zeta\"\ndisplay_name = \"Zeta\"\n\
